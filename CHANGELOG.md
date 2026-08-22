@@ -14,6 +14,14 @@ below were tagged and released.
 ### Fixed
 - Log file name now ends with the process id: `{app_name}_log_{YYYYMMDD_HHMM_SS}_{pid}.txt`. Processes that started within the same second (for example the pre-warmed job processes of livekit-agents on Linux) got the same file name before; since `CsvFileHandler` opens with `mode="w"`, each process truncated the file and they overwrote each other's lines
 
+## [3.6.2] - 2026-08-22
+
+No functional changes over 3.6.1 — the source is identical apart from this
+changelog and the version number. Released so that deployments can pin the
+version the `main` branch actually carries; 3.6.2 was created by CI's automatic
+patch bump and was previously unpublished, which forced consumers back to the
+3.6.1 pin.
+
 ## [3.6.1] - 2026-07-26
 
 ### Fixed
