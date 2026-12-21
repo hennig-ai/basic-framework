@@ -171,6 +171,22 @@ class TestLoggingObjectProperties:
         assert "_log_" in logger.log_filename
         logger.close()
 
+    def test_log_filename_ends_with_pid(self, temp_log_dir: Path) -> None:
+        """Test log_filename ends with the process id (unique per process within a second)."""
+        import os
+
+        from basic_framework.logging_object import LoggingObject
+
+        logger = LoggingObject(
+            app_name="TestApp",
+            app_version="1.0.0",
+            log_dir=str(temp_log_dir),
+        )
+
+        assert logger.log_filename.endswith(f"_{os.getpid()}")
+        assert (temp_log_dir / f"{logger.log_filename}.txt").is_file()
+        logger.close()
+
 
 class TestLoggingObjectLogMsg:
     """Tests for LoggingObject.log_msg()."""

@@ -141,7 +141,12 @@ class LoggingObject:
         self._error_log_dir: Optional[str] = None
 
         if log_dir is not None:
-            self._log_filename = f"{app_name}_log_{get_format_now_stamp(True)}"
+            # PID im Namen: Prozesse, die in derselben Sekunde starten (z. B. die
+            # vorgewaermten Job-Prozesse von livekit-agents unter Linux), bekaemen
+            # sonst denselben Namen. CsvFileHandler oeffnet mit mode="w" - jeder
+            # Prozess kuerzte die Datei, und alle ueberschrieben sich gegenseitig
+            # die Zeilen.
+            self._log_filename = f"{app_name}_log_{get_format_now_stamp(True)}_{os.getpid()}"
             os.makedirs(log_dir, exist_ok=True)
             log_file_path = os.path.join(log_dir, f"{self._log_filename}.txt")
 

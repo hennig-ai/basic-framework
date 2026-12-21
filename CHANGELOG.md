@@ -9,6 +9,11 @@ Patch versions are bumped automatically by CI on every push to `main`, so not
 every patch number corresponds to a published release. Only versions listed
 below were tagged and released.
 
+## [Unreleased]
+
+### Fixed
+- Log file name now ends with the process id: `{app_name}_log_{YYYYMMDD_HHMM_SS}_{pid}.txt`. Processes that started within the same second (for example the pre-warmed job processes of livekit-agents on Linux) got the same file name before; since `CsvFileHandler` opens with `mode="w"`, each process truncated the file and they overwrote each other's lines
+
 ## [3.6.1] - 2026-07-26
 
 ### Fixed
