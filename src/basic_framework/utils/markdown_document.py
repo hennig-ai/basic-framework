@@ -70,6 +70,20 @@ class MarkdownDocument:
         self.m_FileEncoding: str = "UTF-8"
         self.m_CodeBlockLanguage: str = ""
         self.m_TableHeaders: List[str] = []
+        # A table starts with a header line; only the separator line (|---|) that
+        # must follow makes it a table. Until then the header line is a candidate.
+        self.m_TableDelimiterSeen: bool = False
+        self.m_TableStartLine: int = 0
+        self.m_TableStartText: str = ""
+        # HTML comments (<!-- ... -->) are content, never tables, lists or headings
+        self.m_InHtmlComment: bool = False
+        self.m_HtmlCommentStartLine: int = 0
+
+    def _location(self, line_number: int) -> str:
+        """Describe a line for error messages, with the file if one was loaded."""
+        if self.m_SourceFile != "":
+            return f"Datei '{self.m_SourceFile}', Zeile {line_number}"
+        return f"Zeile {line_number}"
 
     def _get_root_node(self) -> KnotObject:
         """Gibt den Root-Knoten zurück oder wirft Fehler wenn clean_up() aufgerufen wurde."""
@@ -211,6 +225,12 @@ class MarkdownDocument:
 
     def parse_line(self, sLine: str) -> None:
         """Verarbeitet eine einzelne Zeile."""
+        # HTML-Kommentare zuerst: ihr Inhalt ist Text, nie Tabelle, Liste oder Ueberschrift.
+        # In Code-Bloecken und Front Matter ist "<!--" gewoehnlicher Inhalt.
+        if self.m_ParserState not in (MarkdownParserState.InCodeBlock, MarkdownParserState.InFrontMatter):
+            if self._process_html_comment_line(sLine):
+                return
+
         # Zeilentyp identifizieren
         lineType = self.identify_line_type(sLine)
 
@@ -227,6 +247,37 @@ class MarkdownDocument:
             self.process_blockquote_line(sLine, lineType)
         elif self.m_ParserState == MarkdownParserState.InList:
             self.process_list_line(sLine, lineType)
+
+    def _process_html_comment_line(self, sLine: str) -> bool:
+        """Handle a line that is part of an HTML comment.
+
+        A comment line is kept as content of the current node, but never read as a
+        table, list or heading — a table row inside a comment (e.g. a deactivated
+        rule) is not a table. A comment ends an open table, as in GitHub Markdown:
+        a comment between two rows splits the table, and the rows after it are then
+        a fragment without header, which _close_table_candidate() rejects.
+
+        Returns:
+            True if the line belongs to a comment and has been handled.
+        """
+        if self.m_InHtmlComment:
+            self.process_content(sLine)
+            if "-->" in sLine:
+                self.m_InHtmlComment = False
+            return True
+
+        stripped: str = sLine.strip()
+        if not stripped.startswith("<!--"):
+            return False
+
+        if self.m_ParserState == MarkdownParserState.InTable:
+            self._end_table()
+
+        self.process_content(sLine)
+        if "-->" not in stripped[4:]:
+            self.m_InHtmlComment = True
+            self.m_HtmlCommentStartLine = self.m_LineCounter
+        return True
 
     def identify_line_type(self, sLine: str) -> MarkdownLineType:
         """Bestimmt den Typ einer Zeile."""
@@ -427,6 +478,9 @@ class MarkdownDocument:
         # Tabellen-Daten zurücksetzen
         self.m_CurrentTableData = []
         self.m_TableHeaders = []
+        self.m_TableDelimiterSeen = False
+        self.m_TableStartLine = self.m_LineCounter
+        self.m_TableStartText = sLine
 
         # Header-Zeile parsen
         self.parse_table_row(sLine, self.m_TableHeaders)
@@ -439,6 +493,14 @@ class MarkdownDocument:
                 # Ungültige Tabelle, als normalen Text behandeln
                 self.m_ParserState = MarkdownParserState.Normal
                 self.process_content(sLine)
+            else:
+                # Erst die Trennzeile macht die Kopfzeile zu einer Tabelle.
+                # Eine weitere Trennzeile im Tabellenkoerper bleibt wie bisher ohne Wirkung.
+                self.m_TableDelimiterSeen = True
+        elif not self.m_TableDelimiterSeen:
+            # Auf die Kopfzeile folgt keine Trennzeile: kein Tabellenkopf
+            self._close_table_candidate()
+            self.process_normal_line(sLine, lineType)
         elif lineType == MarkdownLineType.TableRow:
             # Datenzeile zur Sammlung hinzufügen
             rowData: List[str] = []
@@ -449,6 +511,40 @@ class MarkdownDocument:
             self.finalize_table()
             self.m_ParserState = MarkdownParserState.Normal
             self.process_normal_line(sLine, lineType)
+
+    def _end_table(self) -> None:
+        """Beendet eine offene Tabelle: abschliessen oder als Bruchstueck behandeln."""
+        if self.m_TableDelimiterSeen:
+            self.finalize_table()
+            self.m_ParserState = MarkdownParserState.Normal
+        else:
+            self._close_table_candidate()
+
+    def _close_table_candidate(self) -> None:
+        """Behandelt eine Zeile, die wie ein Tabellenkopf begann, aber keine Trennzeile hat.
+
+        Beginnt sie mit '|', ist sie eine Tabellenzeile ohne Tabellenkopf: der Rest
+        einer Tabelle, die durch eine Leerzeile, einen Kommentar oder eine Textzeile
+        unterbrochen wurde. Bisher gingen solche Zeilen still verloren - ein
+        Bruchstueck aus einer Zeile wurde verworfen, eines aus mehreren wurde zu einer
+        zweiten Tabelle unter derselben Ueberschrift, die create_table_dictionary()
+        verwarf. Jetzt bricht das Parsen ab.
+
+        Beginnt sie nicht mit '|', ist sie Fliesstext, der zufaellig Pipes enthaelt,
+        und wird als Inhalt uebernommen.
+        """
+        if self.m_TableStartText.strip().startswith("|"):
+            log_and_raise(ValueError(
+                f"{self._location(self.m_TableStartLine)}: Tabellenzeile ohne Tabellenkopf "
+                f"(es folgt keine Trennzeile wie |---|---|). Vermutlich ist eine Tabelle durch "
+                f"eine Leerzeile, einen Kommentar oder eine Textzeile unterbrochen; die Zeilen "
+                f"ab hier wuerden verloren gehen."
+            ))
+
+        self.m_ParserState = MarkdownParserState.Normal
+        self.m_CurrentTableData = []
+        self.m_TableHeaders = []
+        self.process_content(self.m_TableStartText)
 
     def parse_table_row(self, sLine: str, rowCollection: List[str]) -> None:
         """Parst eine Tabellen-Zeile."""
@@ -501,6 +597,8 @@ class MarkdownDocument:
         oTableNode.m_Leafs["rowCount"] = len(self.m_CurrentTableData)
         oTableNode.m_Leafs["columnCount"] = len(self.m_TableHeaders)
         oTableNode.m_Leafs["lineNumber"] = self.m_LineCounter
+        # Erste Zeile der Tabelle, fuer Meldungen, die auf die Tabelle zeigen
+        oTableNode.m_Leafs["startLine"] = self.m_TableStartLine
 
         # Tabellen-Daten zurücksetzen
         self.m_CurrentTableData = []
@@ -508,9 +606,16 @@ class MarkdownDocument:
 
     def finalize_open_structures(self) -> None:
         """Schließt alle offenen Strukturen ab."""
+        # Ein nicht geschlossener HTML-Kommentar verschluckt den Rest der Datei
+        if self.m_InHtmlComment:
+            log_and_raise(ValueError(
+                f"{self._location(self.m_HtmlCommentStartLine)}: HTML-Kommentar '<!--' wird "
+                f"nicht mit '-->' geschlossen; der Rest der Datei waere Kommentar."
+            ))
+
         # Offene Tabelle abschließen
         if self.m_ParserState == MarkdownParserState.InTable:
-            self.finalize_table()
+            self._end_table()
 
         # Parser-State zurücksetzen
         self.m_ParserState = MarkdownParserState.Normal
@@ -1070,6 +1175,8 @@ class MarkdownDocument:
         Erstellt ein Dictionary mit Tabellennamen als Schlüssel und ContainerInMemory als Werte.
         """
         oTableDict: Dict[str, ContainerInMemory] = {}
+        # Zeile, an der die bereits uebernommene Tabelle eines Namens endet (fuer Meldungen)
+        oTableLines: Dict[str, Any] = {}
 
         # Alle Table-Knoten aus dem Dokument abrufen
         oTableNodes = self.get_all_nodes_of_type("Table")
@@ -1106,15 +1213,34 @@ class MarkdownDocument:
                         # Zum Dictionary hinzufügen, falls noch nicht vorhanden
                         if sTableName not in oTableDict:
                             oTableDict[sTableName] = oContainer
+                            oTableLines[sTableName] = oTableNode.m_Leafs["lineNumber"]
                             log_debug(f"Tabelle '{sTableName}' zum Dictionary hinzugefuegt.")
                         else:
-                            log_warning(f"Warnung: Tabelle '{sTableName}' existiert bereits im Dictionary.")
+                            # Bisher nur eine Warnung - die zweite Tabelle samt ihren
+                            # Zeilen ging dabei verloren.
+                            log_and_raise(ValueError(
+                                f"{self._location(oTableNode.m_Leafs['startLine'])}: Unter der "
+                                f"Ueberschrift '{sHeadingText}' steht eine weitere Tabelle (die erste "
+                                f"endet in Zeile {oTableLines[sTableName]}). Pro Ueberschrift ist nur "
+                                f"eine Tabelle erlaubt; die zweite ginge verloren."
+                            ))
                     else:
                         log_warning(f"Warnung: Kein ContainerInMemory fuer Tabelle unter Ueberschrift '{sHeadingText}' gefunden.")
                 else:
-                    log_warning(f"Warnung: Parent-Knoten ist keine Ueberschrift, sondern vom Typ '{oParentNode.m_sName}'")
+                    # Bisher nur eine Warnung - die Tabelle ging dabei verloren. Eine
+                    # Tabelle haengt nur dann nicht an einer Ueberschrift, wenn sie vor
+                    # der ersten Ueberschrift der Datei steht.
+                    log_and_raise(ValueError(
+                        f"{self._location(oTableNode.m_Leafs['startLine'])}: Tabelle ohne "
+                        f"Ueberschrift (sie steht vor der ersten Ueberschrift der Datei). "
+                        f"Tabellen werden nach der Ueberschrift benannt, unter der sie "
+                        f"stehen; diese ginge verloren."
+                    ))
             else:
-                log_warning("Warnung: Table-Knoten ohne Parent-Knoten gefunden.")
+                log_and_raise(ValueError(
+                    f"{self._location(oTableNode.m_Leafs['startLine'])}: Table-Knoten ohne "
+                    f"Parent-Knoten; die Tabelle laesst sich keiner Ueberschrift zuordnen."
+                ))
 
         # Ergebnis-Dictionary zurückgeben
         log_debug(f"Tabellen-Dictionary erstellt mit {len(oTableDict)} Eintraegen.")
