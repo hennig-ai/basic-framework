@@ -50,7 +50,8 @@ Also exported at package level: Markdown handling (`MarkdownDocument`, `Markdown
 - INI sections support inheritance via `parent_section` parameter (child overrides parent values)
 - Container/Iterator pattern: `AbstractContainer` → `create_new_iterator()` → `AbstractIterator` with condition-based filtering
 - `LoggingObject` composes a private (non-registry) `logging.Logger` with `CsvLogFormatter`/`AppContextFilter` (`csv_log_formatter.py`), `CsvFileHandler` (`csv_file_handler.py`), `ColorConsoleHandler` (`color_console_handler.py`), and `ErrorCopyHandler` (`error_copy_handler.py`) — CSV formatting, red error console output, and thread-filtered error-log copies are stdlib `logging` handlers, not hand-rolled I/O. Uses `logging.Logger(name, level)` directly rather than `logging.getLogger(name)`, since the latter would share handlers between independent `LoggingObject` instances via the global logger registry
-- **CSV log format:** `Timestamp;Application;Version;PID;ThreadID;ThreadName;Class;Method;Level;Message` (`CSV_LOG_HEADER` in `csv_log_formatter.py`) — `Level` (`DEBUG`/`INFO`/`WARNING`/`ERROR`) sits right before `Message`, populated from stdlib's `record.levelname`
+- **CSV log format:** `Timestamp;Application;Version;PID;ThreadID;ThreadName;Class;Method;Level;Message` (`CSV_LOG_HEADER` in `csv_log_formatter.py`) — `Level` (`DEBUG`/`INFO`/`WARNING`/`ERROR`) sits right before `Message`, populated from stdlib's `record.levelname`. `Timestamp` is in the time zone of the application with offset (`2026-12-19 13:57:47.370374+01:00`)
+- **Time zone of the application** (`app_timezone.py`, since 4.0.0): set once by `proc_frame_start()`; every wall-clock value of the framework uses it (formatter, log file name, error copies, `get_format_now_stamp()`, in-memory container name), never the zone of the process. `LoggingObject`/`CsvLogFormatter`/`ErrorCopyHandler` get it passed in (`timezone=`); low-level modules read it from `app_timezone`. The fallback logger writes UTC with `+00:00` until it is set. Public: `get_app_timezone()`, `now_in_app_timezone()`, `to_app_timezone()`. Tests: the autouse fixture in `tests/conftest.py` clears it around every test; request `app_timezone_berlin` where code needs it
 
 **All public APIs are exported through `__init__.py`** — always import from package level:
 ```python
@@ -71,7 +72,7 @@ from basic_framework import log_msg, IniConfigFile, ConditionEquals
 **Disabling Beeps in Tests:**
 Set `BASIC_FRAMEWORK_DISABLE_BEEP=1` BEFORE importing `basic_framework.proc_frame` (see `tests/conftest.py`).
 
-**Required INI `[default]` parameters:** `working_dir`, `tmp_dir`, `single_instance`
+**Required INI `[default]` parameters:** `working_dir`, `tmp_dir`, `single_instance`, `zeitzone` (IANA name, e.g. `Europe/Berlin`; no default - console-only mode takes it as the `zeitzone` parameter of `proc_frame_start()`)
 
 **Required INI `[logging]` parameter:** `level` (`DEBUG`/`INFO`/`WARNING`/`ERROR`) — no default, must be explicit
 

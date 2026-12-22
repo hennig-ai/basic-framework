@@ -15,6 +15,7 @@ import shutil
 import threading
 from datetime import datetime
 from typing import Dict, List, Optional, Set, Tuple
+from zoneinfo import ZoneInfo
 
 
 class ErrorCopyHandler(logging.Handler):
@@ -24,8 +25,11 @@ class ErrorCopyHandler(logging.Handler):
         file_handler: logging.FileHandler,
         error_log_dir: str,
         error_log_auto_copy_dir: Optional[str],
+        timezone: ZoneInfo,
     ) -> None:
         super().__init__()
+        # Time zone of the application: names the error subdirectories.
+        self._timezone: ZoneInfo = timezone
         self._app_name = app_name
         self._file_handler = file_handler
         self._error_log_dir = error_log_dir
@@ -65,7 +69,7 @@ class ErrorCopyHandler(logging.Handler):
                     self._state[current_tid] = (error_subdir, full_path, filtered_path, current_line_count)
                     self._auto_copy_error_logs(error_subdir)
             else:
-                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                timestamp = datetime.now(self._timezone).strftime("%Y%m%d_%H%M%S")
                 pid = os.getpid()
                 error_subdir = os.path.join(self._error_log_dir, timestamp)
                 os.makedirs(error_subdir, exist_ok=True)

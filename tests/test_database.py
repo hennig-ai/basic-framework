@@ -9,6 +9,8 @@ import os
 import tempfile
 import unittest
 
+import pytest
+
 from basic_framework.database import (
     AbstractDatabase,
     SQLiteDB,
@@ -17,6 +19,10 @@ from basic_framework.database import (
     DatabaseIterator,
 )
 from basic_framework import ConditionEquals
+
+
+# Uses the time zone of the application (get_format_now_stamp(), name of an in-memory container).
+pytestmark = pytest.mark.usefixtures("app_timezone_berlin")
 
 
 class TestAbstractDatabase(unittest.TestCase):

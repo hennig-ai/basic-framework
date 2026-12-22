@@ -50,26 +50,26 @@ class TestConsoleOnlyInit:
 
     def test_start_without_config(self, capsys: pytest.CaptureFixture[str]) -> None:
         """Test that proc_frame_start works without config_file_path."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         assert proc_frame._initialized is True
         assert proc_frame._default_logger is not None
 
     def test_no_ini_config_loaded(self) -> None:
         """Test that no INI config is loaded in console-only mode."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         assert proc_frame._ini_config_file is None
 
     def test_no_config_dir_set(self) -> None:
         """Test that config_dir remains None in console-only mode."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         assert proc_frame._config_dir is None
 
     def test_no_lock_file(self) -> None:
         """Test that no lock file is created in console-only mode."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         assert proc_frame._lock_file_handle is None
         assert proc_frame._lock_file_path is None
@@ -80,7 +80,7 @@ class TestConsoleOnlyLogging:
 
     def test_csv_header_printed_on_init(self, capsys: pytest.CaptureFixture[str]) -> None:
         """Test that CSV header line is printed to stdout on init."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         captured = capsys.readouterr()
         lines = captured.out.strip().split("\n")
@@ -88,7 +88,7 @@ class TestConsoleOnlyLogging:
 
     def test_log_msg_csv_format(self, capsys: pytest.CaptureFixture[str]) -> None:
         """Test that log_msg produces CSV-formatted output on stdout."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         proc_frame.log_msg("Hello console")
         captured = capsys.readouterr()
@@ -106,7 +106,7 @@ class TestConsoleOnlyLogging:
 
     def test_log_msg_no_fallback_tag(self, capsys: pytest.CaptureFixture[str]) -> None:
         """Test that LOGGING_FALLBACK tag is NOT present after init."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         proc_frame.log_msg("No fallback")
         captured = capsys.readouterr()
@@ -115,7 +115,7 @@ class TestConsoleOnlyLogging:
 
     def test_log_msg_includes_timestamp(self, capsys: pytest.CaptureFixture[str]) -> None:
         """Test that structured log includes proper timestamp."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         proc_frame.log_msg("Timestamp check")
         captured = capsys.readouterr()
@@ -124,7 +124,7 @@ class TestConsoleOnlyLogging:
 
     def test_log_msg_includes_pid(self, capsys: pytest.CaptureFixture[str]) -> None:
         """Test that structured log includes PID."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         proc_frame.log_msg("PID check")
         captured = capsys.readouterr()
@@ -141,7 +141,7 @@ class TestConsoleOnlyNoFileLogging:
         original_cwd = os.getcwd()
         os.chdir(tmp_path)
         try:
-            proc_frame.proc_frame_start("test_app", "1.0.0")
+            proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
             # No logs/ directory should exist
             assert not (tmp_path / "logs").exists()
@@ -150,7 +150,7 @@ class TestConsoleOnlyNoFileLogging:
 
     def test_get_log_filename_empty(self) -> None:
         """Test that get_log_filename returns empty string."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         assert proc_frame.get_log_filename() == ""
 
@@ -160,7 +160,7 @@ class TestConsoleOnlyLogLevelFamily:
 
     def test_log_debug_writes_correct_caller(self, capsys: pytest.CaptureFixture[str]) -> None:
         """Test that log_debug reports the correct caller class/method."""
-        proc_frame.proc_frame_start("test_app", "1.0.0", level=logging.DEBUG)
+        proc_frame.proc_frame_start("test_app", "1.0.0", level=logging.DEBUG, zeitzone="Europe/Berlin")
 
         class Worker:
             def run(self) -> None:
@@ -176,7 +176,7 @@ class TestConsoleOnlyLogLevelFamily:
 
     def test_log_info_writes_to_console(self, capsys: pytest.CaptureFixture[str]) -> None:
         """Test that log_info produces console output."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         proc_frame.log_info("info message")
         captured = capsys.readouterr()
@@ -184,7 +184,7 @@ class TestConsoleOnlyLogLevelFamily:
 
     def test_log_warning_writes_to_console(self, capsys: pytest.CaptureFixture[str]) -> None:
         """Test that log_warning produces console output."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         proc_frame.log_warning("warning message")
         captured = capsys.readouterr()
@@ -192,7 +192,7 @@ class TestConsoleOnlyLogLevelFamily:
 
     def test_log_error_does_not_raise(self, capsys: pytest.CaptureFixture[str]) -> None:
         """Test that log_error logs but does not raise, unlike log_and_raise."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         proc_frame.log_error("recoverable problem")  # must not raise
         captured = capsys.readouterr()
@@ -205,7 +205,7 @@ class TestConsoleOnlyLevelParameter:
     def test_default_level_is_info_not_debug(self, capsys: pytest.CaptureFixture[str]) -> None:
         """Test that the console-only default is INFO - log_debug is suppressed
         unless level=logging.DEBUG is passed explicitly."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         proc_frame.log_debug("should be suppressed")
         proc_frame.log_info("should appear")
@@ -216,7 +216,7 @@ class TestConsoleOnlyLevelParameter:
 
     def test_level_warning_suppresses_debug_and_info(self, capsys: pytest.CaptureFixture[str]) -> None:
         """Test that level=logging.WARNING suppresses DEBUG/INFO but not WARNING/ERROR."""
-        proc_frame.proc_frame_start("test_app", "1.0.0", level=logging.WARNING)
+        proc_frame.proc_frame_start("test_app", "1.0.0", level=logging.WARNING, zeitzone="Europe/Berlin")
 
         proc_frame.log_debug("debug suppressed")
         proc_frame.log_info("info suppressed")
@@ -233,7 +233,7 @@ class TestConsoleOnlyLevelParameter:
         """Test that level=logging.CRITICAL raises ValueError (inherited from
         LoggingObject's own validation - errors must always be logged)."""
         with pytest.raises(ValueError):
-            proc_frame.proc_frame_start("test_app", "1.0.0", level=logging.CRITICAL)
+            proc_frame.proc_frame_start("test_app", "1.0.0", level=logging.CRITICAL, zeitzone="Europe/Berlin")
 
 
 class TestConsoleOnlyLogAndRaise:
@@ -241,14 +241,14 @@ class TestConsoleOnlyLogAndRaise:
 
     def test_log_and_raise_string(self) -> None:
         """Test log_and_raise with string raises ValueError."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         with pytest.raises(ValueError, match="test error"):
             proc_frame.log_and_raise("test error")
 
     def test_log_and_raise_exception(self) -> None:
         """Test log_and_raise with exception preserves type."""
-        proc_frame.proc_frame_start("test_app", "1.0.0")
+        proc_frame.proc_frame_start("test_app", "1.0.0", zeitzone="Europe/Berlin")
 
         with pytest.raises(RuntimeError, match="runtime error"):
             proc_frame.log_and_raise(RuntimeError("runtime error"))
@@ -260,9 +260,9 @@ class TestConsoleOnlyValidation:
     def test_empty_app_name_raises(self) -> None:
         """Test that empty app_name raises ValueError."""
         with pytest.raises(ValueError, match="app_name"):
-            proc_frame.proc_frame_start("", "1.0.0")
+            proc_frame.proc_frame_start("", "1.0.0", zeitzone="Europe/Berlin")
 
     def test_empty_app_version_raises(self) -> None:
         """Test that empty app_version raises ValueError."""
         with pytest.raises(ValueError, match="app_version"):
-            proc_frame.proc_frame_start("test_app", "")
+            proc_frame.proc_frame_start("test_app", "", zeitzone="Europe/Berlin")

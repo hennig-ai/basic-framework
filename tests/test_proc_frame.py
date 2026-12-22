@@ -191,6 +191,7 @@ class TestProcFrameStart:
         ini_path = temp_dir / "test_config.ini"
         ini_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -218,6 +219,7 @@ level = DEBUG
         ini_path = temp_dir / "test_config.ini"
         ini_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -238,6 +240,7 @@ level = DEBUG
         ini_path = temp_dir / "test_config.ini"
         ini_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 some_other_param = value
 
 [logging]

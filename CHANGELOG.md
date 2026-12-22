@@ -11,6 +11,56 @@ below were tagged and released.
 
 ## [Unreleased]
 
+To be released as **4.0.0**: two incompatible changes (a new required INI key
+and a new timestamp format in the log), see "Upgrading to 4.0.0" below.
+`pyproject.toml` already carries 4.0.0; release from the commit that does, before
+CI's automatic patch bump.
+
+### Added
+- **Time zone of the application.** A required IANA name (e.g. `Europe/Berlin`)
+  that every wall-clock value of the framework uses, independent of the time zone
+  of the process - Windows, Linux and a Docker container running in UTC behave
+  the same. Daylight saving time follows from the name for every point in time
+- Public functions `get_app_timezone()` (the `ZoneInfo`; `.key` is the IANA name),
+  `now_in_app_timezone()` (aware `datetime`) and `to_app_timezone(moment)`
+  (converts an aware `datetime`; a naive one raises `ValueError`, because only
+  the caller knows whether it means UTC or local time). All three raise
+  `RuntimeError` before `proc_frame_start()`
+- `proc_frame_start(..., zeitzone="Europe/Berlin")`: required in console-only mode
+- `tzdata` is now a dependency (`zoneinfo` has no time zone database on Windows)
+
+### Changed
+- **Breaking:** `[default] zeitzone` is a **required** INI key in full mode - missing,
+  empty or unknown names abort the start (`ValueError`), no default. Passing the
+  `zeitzone` parameter together with an INI file raises as well (one source only)
+- **Breaking:** the `Timestamp` column of the log is written in the time zone of the
+  application **with offset**: `2026-12-19 13:57:47.370374+01:00` instead of
+  `2026-12-19 13:57:47.370374`. The offset keeps entries unambiguous in the
+  repeated hour when daylight saving time ends
+- **Breaking:** `LoggingObject(...)` takes a required keyword argument
+  `timezone: ZoneInfo`; `CsvLogFormatter` and `ErrorCopyHandler` take it as well
+- Log file name, names of error log copies, `get_format_now_stamp()` and the
+  name of an in-memory container use the time zone of the application.
+  `get_format_now_stamp()`, `ContainerInMemory.init_new()` and
+  `DatabaseContainer` with an SQL query therefore need `proc_frame_start()` first
+  (`RuntimeError` otherwise)
+- The fallback logger (before or without `proc_frame_start()`) writes UTC with
+  `+00:00`, afterwards the time zone of the application - never the unmarked
+  time of the process
+
+### Upgrading to 4.0.0
+1. Add to the `[default]` section of every INI file passed to `proc_frame_start()`:
+   ```ini
+   ; Zeitzone der Anwendung als IANA-Name (Pflicht). Sommer-/Winterzeit ergibt sich daraus.
+   zeitzone = Europe/Berlin
+   ```
+2. Console-only mode: pass `zeitzone="Europe/Berlin"` to `proc_frame_start()`.
+3. Anything that parses log lines must accept the offset after the microseconds,
+   e.g. `^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{6}[+-]\d{2}:\d{2};`.
+4. Code that constructs `LoggingObject` directly passes `timezone=ZoneInfo(...)`.
+5. Replace `datetime.now()` for wall-clock values (dates, times shown to people,
+   file and folder names) with `now_in_app_timezone()`.
+
 ### Fixed
 - Log file name now ends with the process id: `{app_name}_log_{YYYYMMDD_HHMM_SS}_{pid}.txt`. Processes that started within the same second (for example the pre-warmed job processes of livekit-agents on Linux) got the same file name before; since `CsvFileHandler` opens with `mode="w"`, each process truncated the file and they overwrote each other's lines
 

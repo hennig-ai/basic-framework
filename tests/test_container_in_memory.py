@@ -29,6 +29,10 @@ from basic_framework.conditions.condition_equals import ConditionEquals
 # =============================================================================
 
 
+# Uses the time zone of the application (get_format_now_stamp(), name of an in-memory container).
+pytestmark = pytest.mark.usefixtures("app_timezone_berlin")
+
+
 class TestContainerInMemoryInitialization:
     """Tests for container initialization."""
 

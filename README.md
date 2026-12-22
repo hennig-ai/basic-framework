@@ -115,6 +115,39 @@ finally:
     proc_frame_end()
 ```
 
+The INI file passed to `proc_frame_start()` needs these keys (no defaults):
+
+```ini
+[default]
+single_instance = false
+; Zeitzone der Anwendung als IANA-Name (Pflicht). Sommer-/Winterzeit ergibt sich daraus.
+zeitzone = Europe/Berlin
+
+[logging]
+level = INFO
+```
+
+Without an INI file (console-only mode) pass the time zone directly:
+`proc_frame_start("MyTool", "1.0.0", zeitzone="Europe/Berlin")`.
+
+### Time Zone of the Application
+
+Every wall-clock value of the framework uses the time zone from `[default] zeitzone`,
+not the one of the process: log timestamps (with offset,
+`2026-12-19 13:57:47.370374+01:00`), the log file name, error log copies and
+`get_format_now_stamp()`. Windows, Linux and a Docker container in UTC log the same.
+
+```python
+from datetime import datetime, timezone
+from basic_framework import get_app_timezone, now_in_app_timezone, to_app_timezone
+
+now = now_in_app_timezone()                     # aware datetime, e.g. ...+01:00
+name = get_app_timezone().key                   # "Europe/Berlin"
+local = to_app_timezone(datetime(2026, 12, 21, 11, 22, tzinfo=timezone.utc))  # 12:22+01:00
+```
+
+`to_app_timezone()` rejects a naive `datetime`: attach its zone first.
+
 ### Configuration with INI Files
 
 ```python

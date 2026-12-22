@@ -4,7 +4,6 @@ ContainerInMemory implementation - in-memory data container.
 
 from enum import Enum
 from typing import Any, Collection, Dict, List, Optional
-from datetime import datetime
 
 from .abstract_container import AbstractContainer
 from .abstract_iterator import AbstractIterator
@@ -13,6 +12,7 @@ from ..proc_frame import log_and_raise
 from .static_container_basics import create_new_iterator
 
 from ..utils.basic_utils import convert_to_mapping
+from ..app_timezone import now_in_app_timezone
 
 
 class TableAccessType(Enum):
@@ -84,7 +84,7 @@ class ContainerInMemory(AbstractContainer):
         # Header setzen
         self.m_Fields = convert_to_mapping(headers)
         
-        self.m_sFileName = f"Memory:{datetime.now()}"
+        self.m_sFileName = f"Memory:{now_in_app_timezone()}"
         
         if tech_name == "":
             self.m_sTechName = self.m_sFileName

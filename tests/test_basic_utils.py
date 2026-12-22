@@ -13,6 +13,7 @@ Tests for:
 import os
 import re
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -33,6 +34,7 @@ from basic_framework.utils.basic_utils import (
 # =============================================================================
 
 
+@pytest.mark.usefixtures("app_timezone_berlin")
 class TestGetFormatNowStamp:
     """Tests for get_format_now_stamp() function."""
 
@@ -62,7 +64,7 @@ class TestGetFormatNowStamp:
     def test_contains_current_date(self) -> None:
         """Test that result contains current date."""
         result = get_format_now_stamp()
-        today = datetime.now().strftime("%Y%m%d")
+        today = datetime.now(ZoneInfo("Europe/Berlin")).strftime("%Y%m%d")
         assert result.startswith(today)
 
 

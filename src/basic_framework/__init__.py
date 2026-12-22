@@ -56,6 +56,13 @@ from .ext_filesystem import (
 # Configuration
 from .ini_config_file import IniConfigFile
 
+# Time zone of the application (set by proc_frame_start)
+from .app_timezone import (
+    get_app_timezone,
+    now_in_app_timezone,
+    to_app_timezone,
+)
+
 # Logging Object
 from .logging_object import LoggingObject
 
@@ -142,6 +149,11 @@ __all__ = [
     
     # Configuration
     'IniConfigFile',
+
+    # Time zone of the application
+    'get_app_timezone',
+    'now_in_app_timezone',
+    'to_app_timezone',
 
     # Logging
     'LoggingObject',

@@ -6,11 +6,30 @@ import os
 import tempfile
 from pathlib import Path
 from typing import Generator
+from zoneinfo import ZoneInfo
 
 import pytest
 
 # Disable beeps before importing basic_framework modules
 os.environ["BASIC_FRAMEWORK_DISABLE_BEEP"] = "1"
+
+from basic_framework import app_timezone  # noqa: E402 - after the env var
+
+
+@pytest.fixture(autouse=True)
+def _clear_app_timezone() -> Generator[None, None, None]:
+    """No test inherits the time zone of the application from an earlier test."""
+    app_timezone.clear_app_timezone()
+    yield
+    app_timezone.clear_app_timezone()
+
+
+@pytest.fixture
+def app_timezone_berlin() -> ZoneInfo:
+    """Time zone of the application set to Europe/Berlin, as proc_frame_start() would."""
+    zone = ZoneInfo("Europe/Berlin")
+    app_timezone.set_app_timezone(zone)
+    return zone
 
 
 @pytest.fixture
