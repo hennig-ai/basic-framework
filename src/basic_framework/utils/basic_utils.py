@@ -5,13 +5,27 @@ Basic module with core utility functions.
 from datetime import datetime
 from typing import Collection, Dict, Any
 
+from ..app_timezone import now_in_app_timezone
+
+
+def format_stamp(moment: datetime, with_seconds: bool = False) -> str:
+    """Formats a point in time as `YYYYMMDD_HHMM` or `YYYYMMDD_HHMM_SS` (for file and folder names).
+
+    The digits are the wall-clock time of `moment` in its own zone; pass a
+    moment in the time zone of the application.
+    """
+    if with_seconds:
+        return moment.strftime("%Y%m%d_%H%M_%S")
+    return moment.strftime("%Y%m%d_%H%M")
+
 
 def get_format_now_stamp(with_seconds: bool = False) -> str:
-    """Returns a formatted timestamp string."""
-    if with_seconds:
-        return datetime.now().strftime("%Y%m%d_%H%M_%S")
-    else:
-        return datetime.now().strftime("%Y%m%d_%H%M")
+    """Returns the current time in the time zone of the application as `YYYYMMDD_HHMM[_SS]`.
+
+    Raises:
+        RuntimeError: If proc_frame_start() has not been called yet.
+    """
+    return format_stamp(now_in_app_timezone(), with_seconds)
 
 
 def is_hyperlink(text: str) -> bool:

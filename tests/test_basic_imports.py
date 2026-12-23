@@ -8,6 +8,12 @@ Basic import test to ensure all modules can be imported correctly.
 
 import unittest
 
+import pytest
+
+
+# Uses the time zone of the application (get_format_now_stamp()).
+pytestmark = pytest.mark.usefixtures("app_timezone_berlin")
+
 
 class TestBasicImports(unittest.TestCase):
     """Test that all basic_framework modules can be imported."""

@@ -8,6 +8,7 @@ import subprocess
 import sys
 from typing import Optional, Any, Dict, NoReturn, Union
 
+from .app_timezone import load_timezone, set_app_timezone
 from .ini_config_file import IniConfigFile
 from .logging_object import LoggingObject
 
@@ -22,6 +23,7 @@ else:
 # Constants for INI parameters
 C_TMP_DIR = "tmp_dir"
 C_SINGLE_INSTANCE = "single_instance"
+C_ZEITZONE = "zeitzone"
 
 # Allowed values for the [logging] "level" INI parameter. Deliberately caps
 # at ERROR - errors must always be logged, so CRITICAL (or anything above
@@ -409,6 +411,7 @@ def proc_frame_start(
     config_file_path: Optional[str] = None,
     dir_hint_for_http: str = "",
     level: int = logging.INFO,
+    zeitzone: Optional[str] = None,
 ):
     """Initialize the process framework with logging and configuration.
 
@@ -419,12 +422,19 @@ def proc_frame_start(
     - Log files created in {config_dir}/logs/.
     - The log level threshold comes exclusively from the required INI
       `[logging] level` entry; the `level` parameter is ignored in this mode.
+    - The time zone of the application comes exclusively from the required
+      INI `[default] zeitzone` entry; passing the `zeitzone` parameter raises.
 
     When config_file_path is None (console-only mode):
     - No INI configuration, no file logging, no single-instance lock.
     - Structured CSV logging to stdout only.
     - get_global_par() and related config functions are not available.
     - The `level` parameter sets the log level threshold (default: logging.INFO).
+    - The `zeitzone` parameter is required and sets the time zone of the application.
+
+    In both modes the time zone of the application is set before anything is
+    logged: log timestamps carry it with offset, and get_app_timezone(),
+    now_in_app_timezone() and to_app_timezone() use it.
 
     Args:
         app_name (str): Name of the application for logging purposes.
@@ -436,16 +446,25 @@ def proc_frame_start(
             applies in console-only mode (config_file_path=None); ignored when
             an INI file is used, where `[logging] level` is authoritative.
             Defaults to logging.INFO. Must not exceed logging.ERROR.
+        zeitzone: IANA name of the time zone of the application (e.g.
+            "Europe/Berlin") - required in console-only mode
+            (config_file_path=None), not allowed when an INI file is used,
+            where `[default] zeitzone` is authoritative.
 
     Required config parameters in [default] section (only when config_file_path is provided):
         single_instance: true/false - Enable single instance mode with filesystem lock.
+        zeitzone: IANA name of the time zone of the application, e.g. Europe/Berlin.
+            Daylight saving time follows from the name. No default.
 
     Optional config parameters in [default] section (only when config_file_path is provided):
         tmp_dir: Directory for lock file (default: ./tmp, relative to config file).
 
     Raises:
-        ValueError: If app_name is empty, single_instance is not configured,
-                   or another instance is already running (when single_instance=true).
+        ValueError: If app_name is empty, single_instance or zeitzone is not
+                   configured, zeitzone is not a known IANA name, the zeitzone
+                   parameter is missing in console-only mode or given together
+                   with an INI file, or another instance is already running
+                   (when single_instance=true).
         FileNotFoundError: If config file cannot be found or opened.
     """
     global _default_logger, _initialized, _ini_config_file, _lock_file_handle, _lock_file_path, _config_dir, _beep_on_end
@@ -460,6 +479,14 @@ def proc_frame_start(
 
     if config_file_path is not None:
         # --- Full mode: INI configuration + file logging ---
+
+        # The INI is the only source of the time zone in this mode - a second
+        # source would leave it open which one wins.
+        if zeitzone is not None:
+            log_and_raise(
+                "Parameter 'zeitzone' is only allowed in console-only mode "
+                f"(config_file_path=None); with an INI file it comes from [default] {C_ZEITZONE}"
+            )
 
         # Set config directory (base for all relative paths)
         _config_dir = os.path.dirname(os.path.abspath(config_file_path))
@@ -496,6 +523,21 @@ def proc_frame_start(
             log_and_raise("Config parameter 'level' cannot be empty")
 
         level = _parse_log_level(level_value)
+
+        # zeitzone is a required parameter - no silent default: the time zone
+        # of the process differs between Windows, Linux and a Docker container.
+        if not _ini_config_file.has_option(C_ZEITZONE, "default"):
+            log_and_raise(
+                f"Config parameter '{C_ZEITZONE}' is required in section [default] "
+                "(IANA name of the time zone of the application, e.g. Europe/Berlin)"
+            )
+
+        zeitzone_value = _ini_config_file.get_value(C_ZEITZONE, "default")
+        if zeitzone_value is None or zeitzone_value == "":
+            log_and_raise(f"Config parameter '{C_ZEITZONE}' cannot be empty")
+
+        app_timezone = load_timezone(zeitzone_value)
+        set_app_timezone(app_timezone)
 
         # Validate error_log_auto_copy_dir if specified
         if error_log_auto_copy_dir and not os.path.isdir(error_log_auto_copy_dir):
@@ -535,13 +577,24 @@ def proc_frame_start(
             error_log_dir=error_log_dir if error_log_dir else "errors",
             error_log_auto_copy_dir=error_log_auto_copy_dir,
             level=level,
+            timezone=app_timezone,
         )
     else:
         # --- Console-only mode: no INI, no file logging ---
+        if zeitzone is None:
+            log_and_raise(
+                "Parameter 'zeitzone' is required in console-only mode "
+                "(IANA name of the time zone of the application, e.g. 'Europe/Berlin')"
+            )
+
+        app_timezone = load_timezone(zeitzone)
+        set_app_timezone(app_timezone)
+
         _default_logger = LoggingObject(
             app_name=app_name,
             app_version=app_version,
             level=level,
+            timezone=app_timezone,
         )
 
     _initialized = True

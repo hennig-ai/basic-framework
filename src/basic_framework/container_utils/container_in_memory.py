@@ -2,9 +2,10 @@
 ContainerInMemory implementation - in-memory data container.
 """
 
+import itertools
+import threading
 from enum import Enum
 from typing import Any, Collection, Dict, List, Optional
-from datetime import datetime
 
 from .abstract_container import AbstractContainer
 from .abstract_iterator import AbstractIterator
@@ -13,6 +14,25 @@ from ..proc_frame import log_and_raise
 from .static_container_basics import create_new_iterator
 
 from ..utils.basic_utils import convert_to_mapping
+
+# Running number for the names of new in-memory containers (see _next_memory_name).
+_memory_name_counter: "itertools.count[int]" = itertools.count(1)
+_memory_name_lock: threading.Lock = threading.Lock()
+
+
+def _next_memory_name() -> str:
+    """Name of a new in-memory container: `Memory:<n>`, unique within the process.
+
+    A running number, not a timestamp. The name is only a label (stored and
+    returned by get_file_name()/get_tech_name(), never used as a key); a
+    timestamp tied every in-memory table - and so every Markdown document with
+    a table - to the time zone of the application and thus to
+    proc_frame_start(), and two containers created within the same clock tick
+    got the same name. The lock keeps two threads from drawing the same number.
+    Each process starts at 1; the containers never leave their process.
+    """
+    with _memory_name_lock:
+        return f"Memory:{next(_memory_name_counter)}"
 
 
 class TableAccessType(Enum):
@@ -84,7 +104,7 @@ class ContainerInMemory(AbstractContainer):
         # Header setzen
         self.m_Fields = convert_to_mapping(headers)
         
-        self.m_sFileName = f"Memory:{datetime.now()}"
+        self.m_sFileName = _next_memory_name()
         
         if tech_name == "":
             self.m_sTechName = self.m_sFileName

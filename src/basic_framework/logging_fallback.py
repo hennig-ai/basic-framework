@@ -5,8 +5,22 @@ Contains log_and_raise and log_msg functions that can be used by all modules.
 
 
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, NoReturn
+
+from .app_timezone import current_app_timezone, format_log_timestamp
+
+
+def _fallback_timestamp() -> str:
+    """Timestamp of a fallback log line, always with offset.
+
+    After proc_frame_start() in the time zone of the application; before it
+    (or without it) no zone is known yet, so UTC is written with an explicit
+    +00:00 - never the unmarked time of the process.
+    """
+    zone = current_app_timezone()
+    now = datetime.now(timezone.utc) if zone is None else datetime.now(zone)
+    return format_log_timestamp(now)
 
 
 def _print_red(text: str) -> None:
@@ -47,7 +61,7 @@ def log_and_raise(msg: str, exception: Optional[Exception] = None) -> NoReturn:
     Raises:
         The original exception if provided, otherwise ValueError with msg
     """
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
+    timestamp = _fallback_timestamp()
 
     # Build complete message with exception details if provided
     complete_msg: str = msg
@@ -77,7 +91,7 @@ def log_msg(msg: str):
     Args:
         msg (str): The message to log.
     """
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
+    timestamp = _fallback_timestamp()
     formatted_msg = f"{timestamp} [LOGGING_FALLBACK] INFO: {msg}"
 
     print(formatted_msg)

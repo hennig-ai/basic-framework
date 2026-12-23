@@ -7,11 +7,14 @@ import tempfile
 import threading
 from pathlib import Path
 from typing import Generator
+from zoneinfo import ZoneInfo
 
 import pytest
 
 # Disable beeps for all tests in this module
 os.environ["BASIC_FRAMEWORK_DISABLE_BEEP"] = "1"
+
+BERLIN = ZoneInfo("Europe/Berlin")
 
 
 @pytest.fixture
@@ -29,6 +32,7 @@ class TestLoggingObjectInit:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -43,6 +47,7 @@ class TestLoggingObjectInit:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -63,6 +68,7 @@ class TestLoggingObjectInit:
 
         with pytest.raises(ValueError) as exc_info:
             LoggingObject(
+                timezone=BERLIN,
                 app_name="",
                 app_version="1.0.0",
                 log_dir=str(temp_log_dir),
@@ -76,6 +82,7 @@ class TestLoggingObjectInit:
 
         with pytest.raises(ValueError) as exc_info:
             LoggingObject(
+                timezone=BERLIN,
                 app_name="TestApp",
                 app_version="",
                 log_dir=str(temp_log_dir),
@@ -89,6 +96,7 @@ class TestLoggingObjectInit:
 
         with pytest.raises(ValueError) as exc_info:
             LoggingObject(
+                timezone=BERLIN,
                 app_name="TestApp",
                 app_version="1.0.0",
                 log_dir=str(temp_log_dir),
@@ -105,6 +113,7 @@ class TestLoggingObjectInit:
 
         with pytest.raises(ValueError) as exc_info:
             LoggingObject(
+                timezone=BERLIN,
                 app_name="TestApp",
                 app_version="1.0.0",
                 log_dir=str(temp_log_dir),
@@ -120,6 +129,7 @@ class TestLoggingObjectInit:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -136,6 +146,7 @@ class TestLoggingObjectProperties:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="MyTestApp",
             app_version="2.0.0",
             log_dir=str(temp_log_dir),
@@ -149,6 +160,7 @@ class TestLoggingObjectProperties:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="3.1.4",
             log_dir=str(temp_log_dir),
@@ -162,6 +174,7 @@ class TestLoggingObjectProperties:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -178,6 +191,7 @@ class TestLoggingObjectProperties:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -196,6 +210,7 @@ class TestLoggingObjectLogMsg:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -219,6 +234,7 @@ class TestLoggingObjectLogMsg:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -243,6 +259,7 @@ class TestLoggingObjectLogMsg:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -264,6 +281,7 @@ class TestLoggingObjectLogAndRaise:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -281,6 +299,7 @@ class TestLoggingObjectLogAndRaise:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -300,6 +319,7 @@ class TestLoggingObjectLogAndRaise:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -330,6 +350,7 @@ class TestLoggingObjectThreadSafety:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -376,6 +397,7 @@ class TestMultipleLoggerInstances:
         log_dir2 = temp_log_dir / "logs2"
 
         logger1 = LoggingObject(
+            timezone=BERLIN,
             app_name="App1",
             app_version="1.0.0",
             log_dir=str(log_dir1),
@@ -383,6 +405,7 @@ class TestMultipleLoggerInstances:
         )
 
         logger2 = LoggingObject(
+            timezone=BERLIN,
             app_name="App2",
             app_version="2.0.0",
             log_dir=str(log_dir2),
@@ -420,6 +443,7 @@ class TestLoggingObjectClose:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -434,6 +458,7 @@ class TestLoggingObjectClose:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -452,6 +477,7 @@ class TestLoggingObjectLogLevelFamily:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp", app_version="1.0.0", log_dir=str(temp_log_dir), console_output=False,
         )
         log_path = logger.log_filepath
@@ -467,6 +493,7 @@ class TestLoggingObjectLogLevelFamily:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp", app_version="1.0.0", log_dir=str(temp_log_dir), console_output=False,
         )
         log_path = logger.log_filepath
@@ -482,6 +509,7 @@ class TestLoggingObjectLogLevelFamily:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp", app_version="1.0.0", log_dir=str(temp_log_dir), console_output=False,
         )
         log_path = logger.log_filepath
@@ -498,6 +526,7 @@ class TestLoggingObjectLogLevelFamily:
         import logging
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp", app_version="1.0.0", log_dir=str(temp_log_dir),
             console_output=False, level=logging.ERROR,
         )
@@ -517,6 +546,7 @@ class TestLoggingObjectLogLevelFamily:
         import logging
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp", app_version="1.0.0", log_dir=str(temp_log_dir), console_output=False,
         )
         log_path = logger.log_filepath
@@ -534,6 +564,7 @@ class TestLoggingObjectLogLevelFamily:
         import logging
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp", app_version="1.0.0", log_dir=str(temp_log_dir),
             console_output=False, level=logging.ERROR,
         )
@@ -556,6 +587,7 @@ class TestLoggingObjectLogError:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp", app_version="1.0.0", log_dir=str(temp_log_dir), console_output=False,
         )
         log_path = logger.log_filepath
@@ -573,6 +605,7 @@ class TestLoggingObjectLogError:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp", app_version="1.0.0", log_dir=str(temp_log_dir), console_output=False,
         )
         log_path = logger.log_filepath
@@ -594,6 +627,7 @@ class TestLoggingObjectLogError:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp", app_version="1.0.0", log_dir=str(temp_log_dir),
             console_output=False, copy_on_error=True, error_log_dir="errors",
         )
@@ -614,6 +648,7 @@ class TestLoggingObjectErrorLogCopies:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),
@@ -630,6 +665,7 @@ class TestLoggingObjectErrorLogCopies:
         from basic_framework.logging_object import LoggingObject
 
         logger = LoggingObject(
+            timezone=BERLIN,
             app_name="TestApp",
             app_version="1.0.0",
             log_dir=str(temp_log_dir),

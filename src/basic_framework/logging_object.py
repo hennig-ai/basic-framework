@@ -14,9 +14,11 @@ import logging
 import os
 import sys
 import traceback
+from datetime import datetime
 from typing import Dict, NoReturn, Optional, Union
+from zoneinfo import ZoneInfo
 
-from .utils.basic_utils import get_format_now_stamp
+from .utils.basic_utils import format_stamp
 from .csv_log_formatter import CSV_LOG_HEADER, AppContextFilter, CsvLogFormatter
 from .csv_file_handler import CsvFileHandler
 from .color_console_handler import ColorConsoleHandler
@@ -72,6 +74,7 @@ class LoggingObject:
         error_log_dir: str = "errors",
         error_log_auto_copy_dir: Optional[str] = None,
         level: int = logging.DEBUG,
+        timezone: ZoneInfo,
     ) -> None:
         """
         Initialize the LoggingObject.
@@ -96,6 +99,9 @@ class LoggingObject:
                    Must not exceed logging.ERROR - errors must always be
                    logged, so ERROR is the highest configurable threshold.
                    Not changeable at runtime.
+            timezone: Time zone of the application. Log timestamps (with
+                      offset), the log file name and the error log copies
+                      use it, whatever the time zone of the process.
 
         Raises:
             ValueError: If app_name or app_version is empty.
@@ -133,7 +139,7 @@ class LoggingObject:
         self._logger.propagate = False
         self._logger.addFilter(AppContextFilter(app_name, app_version))
 
-        formatter = CsvLogFormatter()
+        formatter = CsvLogFormatter(timezone)
 
         self._log_filename: str = ""
         self._file_handler: Optional[CsvFileHandler] = None
@@ -146,7 +152,7 @@ class LoggingObject:
             # sonst denselben Namen. CsvFileHandler oeffnet mit mode="w" - jeder
             # Prozess kuerzte die Datei, und alle ueberschrieben sich gegenseitig
             # die Zeilen.
-            self._log_filename = f"{app_name}_log_{get_format_now_stamp(True)}_{os.getpid()}"
+            self._log_filename = f"{app_name}_log_{format_stamp(datetime.now(timezone), with_seconds=True)}_{os.getpid()}"
             os.makedirs(log_dir, exist_ok=True)
             log_file_path = os.path.join(log_dir, f"{self._log_filename}.txt")
 
@@ -158,7 +164,7 @@ class LoggingObject:
                 self._error_log_dir = os.path.join(log_dir, error_log_dir)
                 os.makedirs(self._error_log_dir, exist_ok=True)
                 self._error_handler = ErrorCopyHandler(
-                    app_name, self._file_handler, self._error_log_dir, error_log_auto_copy_dir
+                    app_name, self._file_handler, self._error_log_dir, error_log_auto_copy_dir, timezone
                 )
                 # Must be added last: it reads the file handler's output, which
                 # must already be flushed for this same record before it runs.

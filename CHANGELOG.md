@@ -11,6 +11,59 @@ below were tagged and released.
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-23
+
+Two incompatible changes (a new required INI key and a new timestamp format in
+the log), see "Upgrading to 5.0.0" below. Contains everything from 4.0.0.
+
+### Added
+- **Time zone of the application.** A required IANA name (e.g. `Europe/Berlin`)
+  that every wall-clock value of the framework uses, independent of the time zone
+  of the process - Windows, Linux and a Docker container running in UTC behave
+  the same. Daylight saving time follows from the name for every point in time
+- Public functions `get_app_timezone()` (the `ZoneInfo`; `.key` is the IANA name),
+  `now_in_app_timezone()` (aware `datetime`) and `to_app_timezone(moment)`
+  (converts an aware `datetime`; a naive one raises `ValueError`, because only
+  the caller knows whether it means UTC or local time). All three raise
+  `RuntimeError` before `proc_frame_start()`
+- `proc_frame_start(..., zeitzone="Europe/Berlin")`: required in console-only mode
+- `tzdata` is now a dependency (`zoneinfo` has no time zone database on Windows)
+
+### Changed
+- **Breaking:** `[default] zeitzone` is a **required** INI key in full mode - missing,
+  empty or unknown names abort the start (`ValueError`), no default. Passing the
+  `zeitzone` parameter together with an INI file raises as well (one source only)
+- **Breaking:** the `Timestamp` column of the log is written in the time zone of the
+  application **with offset**: `2026-12-19 13:57:47.370374+01:00` instead of
+  `2026-12-19 13:57:47.370374`. The offset keeps entries unambiguous in the
+  repeated hour when daylight saving time ends
+- **Breaking:** `LoggingObject(...)` takes a required keyword argument
+  `timezone: ZoneInfo`; `CsvLogFormatter` and `ErrorCopyHandler` take it as well
+- Log file name, names of error log copies and `get_format_now_stamp()` use the
+  time zone of the application; `get_format_now_stamp()` therefore needs
+  `proc_frame_start()` first (`RuntimeError` otherwise)
+- In-memory containers are named `Memory:<n>`, a running number unique within the
+  process, instead of `Memory:<timestamp>`. The name is only a label; it no longer
+  depends on any clock, so `ContainerInMemory`, `MarkdownDocument` tables and
+  `DatabaseContainer` work without `proc_frame_start()`, and two containers created
+  within the same clock tick no longer share a name
+- The fallback logger (before or without `proc_frame_start()`) writes UTC with
+  `+00:00`, afterwards the time zone of the application - never the unmarked
+  time of the process
+
+### Upgrading to 5.0.0
+1. Add to the `[default]` section of every INI file passed to `proc_frame_start()`:
+   ```ini
+   ; Zeitzone der Anwendung als IANA-Name (Pflicht). Sommer-/Winterzeit ergibt sich daraus.
+   zeitzone = Europe/Berlin
+   ```
+2. Console-only mode: pass `zeitzone="Europe/Berlin"` to `proc_frame_start()`.
+3. Anything that parses log lines must accept the offset after the microseconds,
+   e.g. `^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{6}[+-]\d{2}:\d{2};`.
+4. Code that constructs `LoggingObject` directly passes `timezone=ZoneInfo(...)`.
+5. Replace `datetime.now()` for wall-clock values (dates, times shown to people,
+   file and folder names) with `now_in_app_timezone()`.
+
 ## [4.0.0] - 2026-12-22
 
 ### Changed (breaking)

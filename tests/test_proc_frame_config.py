@@ -67,6 +67,7 @@ def valid_config_file(temp_dir: Path) -> Path:
 
     config_path.write_text(
         """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -95,6 +96,7 @@ class TestMissingRequiredParameters:
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 some_param = value
 
 [logging]
@@ -117,6 +119,7 @@ level = DEBUG
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance =
 
 [logging]
@@ -138,6 +141,7 @@ level = DEBUG
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = maybe
 
 [logging]
@@ -211,6 +215,7 @@ class TestSuccessfulInitialization:
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -245,6 +250,7 @@ level = DEBUG
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 custom_param = custom_value
 
@@ -279,6 +285,7 @@ level = DEBUG
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -308,6 +315,7 @@ level = DEBUG
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -356,6 +364,7 @@ class TestSingleInstanceLock:
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = true
 
 [logging]
@@ -388,6 +397,7 @@ level = DEBUG
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -427,6 +437,7 @@ class TestLoggingConfiguration:
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -463,6 +474,7 @@ level = DEBUG
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -508,6 +520,7 @@ class TestLogLevelConfiguration:
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -530,6 +543,7 @@ error_only = true
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -568,6 +582,7 @@ level = WARNING
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -606,6 +621,7 @@ level = ERROR
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -628,6 +644,7 @@ level = CRITICAL
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -669,6 +686,7 @@ class TestProcFrameEnd:
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = false
 
 [logging]
@@ -699,6 +717,7 @@ level = DEBUG
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = true
 
 [logging]
@@ -743,6 +762,7 @@ class TestBooleanParameterVariants:
 
         config_path.write_text(
             f"""[default]
+zeitzone = Europe/Berlin
 single_instance = {value}
 
 [logging]
@@ -774,6 +794,7 @@ level = DEBUG
 
         config_path.write_text(
             f"""[default]
+zeitzone = Europe/Berlin
 single_instance = {value}
 
 [logging]
@@ -849,6 +870,7 @@ class TestStaleLockDetection:
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = true
 
 [logging]
@@ -887,6 +909,7 @@ level = DEBUG
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = true
 
 [logging]
@@ -925,6 +948,7 @@ level = DEBUG
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = true
 
 [logging]
@@ -994,6 +1018,7 @@ class TestChildProcessLockBehavior:
 
         config_path.write_text(
             """[default]
+zeitzone = Europe/Berlin
 single_instance = true
 
 [logging]
