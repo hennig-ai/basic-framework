@@ -1,5 +1,5 @@
 """
-Tests for the time zone of the application (basic_framework 4.0.0).
+Tests for the time zone of the application (basic_framework 5.0.0).
 
 - proc_frame_start() requires [default] zeitzone (full mode) or the zeitzone
   parameter (console-only mode); missing, empty or unknown names abort the start.

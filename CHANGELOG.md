@@ -11,10 +11,10 @@ below were tagged and released.
 
 ## [Unreleased]
 
-To be released as **4.0.0**: two incompatible changes (a new required INI key
-and a new timestamp format in the log), see "Upgrading to 4.0.0" below.
-`pyproject.toml` already carries 4.0.0; release from the commit that does, before
-CI's automatic patch bump.
+## [5.0.0] - 2026-12-23
+
+Two incompatible changes (a new required INI key and a new timestamp format in
+the log), see "Upgrading to 5.0.0" below. Contains everything from 4.0.0.
 
 ### Added
 - **Time zone of the application.** A required IANA name (e.g. `Europe/Berlin`)
@@ -48,7 +48,7 @@ CI's automatic patch bump.
   `+00:00`, afterwards the time zone of the application - never the unmarked
   time of the process
 
-### Upgrading to 4.0.0
+### Upgrading to 5.0.0
 1. Add to the `[default]` section of every INI file passed to `proc_frame_start()`:
    ```ini
    ; Zeitzone der Anwendung als IANA-Name (Pflicht). Sommer-/Winterzeit ergibt sich daraus.
@@ -60,6 +60,36 @@ CI's automatic patch bump.
 4. Code that constructs `LoggingObject` directly passes `timezone=ZoneInfo(...)`.
 5. Replace `datetime.now()` for wall-clock values (dates, times shown to people,
    file and folder names) with `now_in_app_timezone()`.
+
+## [4.0.0] - 2026-12-22
+
+### Changed (breaking)
+
+`MarkdownDocument` no longer loses table rows silently. Files that were accepted before —
+with rows missing — now raise a `ValueError` that names the file and the line:
+
+- **A table needs its separator line.** A line starting with `|` that is not followed by a
+  separator line (`|---|---|`) is a table row without a table head — typically the rest of
+  a table interrupted by a blank line, an HTML comment or a text line. Before, a single such
+  row was dropped as a header-only table, and several such rows became a second table under
+  the same heading that `create_table_dictionary()` discarded with a warning. Lines that do
+  not start with `|` but contain pipes stay text, as before — and are now kept as content
+  instead of being dropped.
+- **`create_table_dictionary()` raises on a second table under the same heading** instead of
+  keeping the first and logging a warning.
+- **`create_table_dictionary()` raises on a table without heading** — one above the first
+  heading of the file — instead of skipping it with a warning. Tables are named after their
+  heading, so such a table could never be returned.
+- **HTML comments are recognized.** Lines from `<!--` to `-->` stay content of their node but
+  are never read as a table, list or heading — a table row inside a comment (e.g. a
+  deactivated entry kept below a table) is not a table. A comment ends an open table, as in
+  GitHub Markdown, so a comment between two rows is reported as an interrupted table. A
+  comment that is never closed raises, since it would swallow the rest of the file. Inside
+  code blocks and front matter `<!--` is ordinary content.
+
+Unchanged: a complete table without data rows (head and separator only) creates no table
+node; tables whose head has at least two pipes, with or without leading pipes, parse as
+before.
 
 ### Fixed
 - Log file name now ends with the process id: `{app_name}_log_{YYYYMMDD_HHMM_SS}_{pid}.txt`. Processes that started within the same second (for example the pre-warmed job processes of livekit-agents on Linux) got the same file name before; since `CsvFileHandler` opens with `mode="w"`, each process truncated the file and they overwrote each other's lines
