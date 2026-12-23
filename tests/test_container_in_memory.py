@@ -11,6 +11,7 @@ Tests for:
 """
 
 import os
+import threading
 from pathlib import Path
 
 import pytest
@@ -21,16 +22,13 @@ from basic_framework.container_utils.container_in_memory import (
     ContainerInMemory,
     TableAccessType,
 )
+from basic_framework import app_timezone
 from basic_framework.conditions.condition_equals import ConditionEquals
 
 
 # =============================================================================
 # Initialization Tests
 # =============================================================================
-
-
-# Uses the time zone of the application (get_format_now_stamp(), name of an in-memory container).
-pytestmark = pytest.mark.usefixtures("app_timezone_berlin")
 
 
 class TestContainerInMemoryInitialization:
@@ -64,6 +62,51 @@ class TestContainerInMemoryInitialization:
 
         assert tech_name.startswith("Memory:")
         assert file_name.startswith("Memory:")
+
+    def test_names_are_a_running_number(self) -> None:
+        """Each new container gets the next number - Memory:<n>, no timestamp (5.0.0)."""
+        numbers: list[int] = []
+        for _ in range(3):
+            container = ContainerInMemory()
+            container.init_new(["col1"])
+            numbers.append(int(container.get_file_name().removeprefix("Memory:")))
+
+        assert numbers == [numbers[0], numbers[0] + 1, numbers[0] + 2]
+
+    def test_no_time_zone_of_the_application_needed(self) -> None:
+        """Without proc_frame_start() - no time zone set - an in-memory container still works.
+
+        Until the running number, the name carried a timestamp in the time zone of
+        the application, which tied every in-memory table (and every Markdown
+        document with a table) to proc_frame_start().
+        """
+        assert app_timezone.current_app_timezone() is None
+
+        container = ContainerInMemory()
+        container.init_new(["col1"])
+
+        assert container.get_file_name().startswith("Memory:")
+
+    def test_names_unique_across_threads(self) -> None:
+        """Eight threads creating containers at once never draw the same number."""
+        names: list[str] = []
+        names_lock = threading.Lock()
+
+        def create_many() -> None:
+            for _ in range(200):
+                container = ContainerInMemory()
+                container.init_new(["col1"])
+                with names_lock:
+                    names.append(container.get_file_name())
+
+        threads = [threading.Thread(target=create_many) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        assert len(names) == 1600
+        assert len(set(names)) == 1600
 
     def test_init_new_sets_read_write_mode(self) -> None:
         """Test init_new sets READ_WRITE access type."""

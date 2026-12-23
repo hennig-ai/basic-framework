@@ -11,7 +11,7 @@ import unittest
 import pytest
 
 
-# Uses the time zone of the application (get_format_now_stamp(), name of an in-memory container).
+# Uses the time zone of the application (get_format_now_stamp()).
 pytestmark = pytest.mark.usefixtures("app_timezone_berlin")
 
 

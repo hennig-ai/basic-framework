@@ -39,11 +39,14 @@ the log), see "Upgrading to 5.0.0" below. Contains everything from 4.0.0.
   repeated hour when daylight saving time ends
 - **Breaking:** `LoggingObject(...)` takes a required keyword argument
   `timezone: ZoneInfo`; `CsvLogFormatter` and `ErrorCopyHandler` take it as well
-- Log file name, names of error log copies, `get_format_now_stamp()` and the
-  name of an in-memory container use the time zone of the application.
-  `get_format_now_stamp()`, `ContainerInMemory.init_new()` and
-  `DatabaseContainer` with an SQL query therefore need `proc_frame_start()` first
-  (`RuntimeError` otherwise)
+- Log file name, names of error log copies and `get_format_now_stamp()` use the
+  time zone of the application; `get_format_now_stamp()` therefore needs
+  `proc_frame_start()` first (`RuntimeError` otherwise)
+- In-memory containers are named `Memory:<n>`, a running number unique within the
+  process, instead of `Memory:<timestamp>`. The name is only a label; it no longer
+  depends on any clock, so `ContainerInMemory`, `MarkdownDocument` tables and
+  `DatabaseContainer` work without `proc_frame_start()`, and two containers created
+  within the same clock tick no longer share a name
 - The fallback logger (before or without `proc_frame_start()`) writes UTC with
   `+00:00`, afterwards the time zone of the application - never the unmarked
   time of the process

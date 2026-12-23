@@ -7,10 +7,11 @@ name such as `Europe/Berlin`; daylight saving time follows from the name for
 every single point in time.
 
 Every wall-clock value of the framework uses this zone: log timestamps, the log
-file name, error log copies, get_format_now_stamp() and the name of an
-in-memory container. Applications use now_in_app_timezone() and
-to_app_timezone() for the same purpose. The time zone of the process (TZ,
-/etc/localtime, the Windows setting, a container running in UTC) plays no part.
+file name, error log copies and get_format_now_stamp(). (In-memory containers
+are named with a running number, not a timestamp.) Applications use
+now_in_app_timezone() and to_app_timezone() for the same purpose. The time zone
+of the process (TZ, /etc/localtime, the Windows setting, a container running in
+UTC) plays no part.
 
 This module imports nothing else from the framework, so the low-level logging
 modules can use it. Errors are logged lazily through proc_frame.log_and_raise,
